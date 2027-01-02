@@ -1091,12 +1091,11 @@ elf_write_relocs (bfd *abfd, asection *sec, void *data)
 
 #if ARCH_SIZE == 32 && defined (BFD64)
 static bool
-elf_32bit_vma_overflow_p (bfd *abfd, bfd_vma vma)
+elf_32bit_vma_overflow_p (bfd_vma vma)
 {
-  if (bfd_get_sign_extend_vma (abfd) > 0)
-    return ((bfd_signed_vma) vma < -0x80000000LL
-	    || (bfd_signed_vma) vma > 0xffffffffLL);
-  return vma > 0xffffffffULL;
+  /* A 64-bit VMA fits in a 32-bit field if its upper 32 bits are either
+     all zeros (zero-extended) or all ones (sign-extended).  */
+  return vma > 0xffffffff && vma < ~(bfd_vma) 0xffffffff;
 }
 #endif
 
@@ -1112,8 +1111,8 @@ elf_write_out_phdrs (bfd *abfd,
       Elf_External_Phdr extphdr;
 
 #if ARCH_SIZE == 32 && defined (BFD64)
-      if (elf_32bit_vma_overflow_p (abfd, phdr->p_vaddr)
-	  || elf_32bit_vma_overflow_p (abfd, phdr->p_paddr)
+      if (elf_32bit_vma_overflow_p (phdr->p_vaddr)
+	  || elf_32bit_vma_overflow_p (phdr->p_paddr)
 	  || (bfd_vma) phdr->p_offset > 0xffffffffULL
 	  || phdr->p_filesz > 0xffffffffULL
 	  || phdr->p_memsz > 0xffffffffULL)
@@ -1148,7 +1147,7 @@ elf_write_shdrs_and_ehdr (bfd *abfd)
   i_shdrp = elf_elfsections (abfd);
 
 #if ARCH_SIZE == 32 && defined (BFD64)
-  if (elf_32bit_vma_overflow_p (abfd, i_ehdrp->e_entry)
+  if (elf_32bit_vma_overflow_p (i_ehdrp->e_entry)
       || (bfd_vma) i_ehdrp->e_phoff > 0xffffffffULL
       || (bfd_vma) i_ehdrp->e_shoff > 0xffffffffULL)
     {
@@ -1193,7 +1192,7 @@ elf_write_shdrs_and_ehdr (bfd *abfd)
   for (count = 0; count < i_ehdrp->e_shnum; i_shdrp++, count++)
     {
 #if ARCH_SIZE == 32 && defined (BFD64)
-      if (elf_32bit_vma_overflow_p (abfd, (*i_shdrp)->sh_addr)
+      if (elf_32bit_vma_overflow_p ((*i_shdrp)->sh_addr)
 	  || (bfd_vma) (*i_shdrp)->sh_offset > 0xffffffffULL
 	  || (*i_shdrp)->sh_size > 0xffffffffULL)
 	{
